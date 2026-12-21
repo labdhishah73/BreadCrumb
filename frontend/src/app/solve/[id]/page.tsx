@@ -27,6 +27,9 @@ export default function SolvePage() {
   const [running, setRunning] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [showEndModal, setShowEndModal] = useState(false);
+  const [showPassedModal, setShowPassedModal] = useState(false);
+  const [nextProblem, setNextProblem] = useState<Problem | null>(null);
+  const [saving, setSaving] = useState(false);
   const [takeaway, setTakeaway] = useState("");
   const [outcome, setOutcome] = useState<"solved_alone" | "solved_with_hints" | "gave_up">("solved_with_hints");
 
@@ -53,7 +56,16 @@ export default function SolvePage() {
       const res = await api.runCode(session.id, code);
       setRunResult(res);
       if (res.status === "passed") {
-        setOutcome(hints.length === 0 ? "solved_alone" : "solved_with_hints");
+        const solvedOutcome = hints.length === 0 ? "solved_alone" : "solved_with_hints";
+        setOutcome(solvedOutcome);
+        await api.endSession(session.id, {
+          outcome: solvedOutcome,
+          final_code: code,
+          takeaway: "",
+        });
+        const suggested = await api.getSuggestedProblem();
+        setNextProblem(suggested && suggested.id !== problemId ? suggested : null);
+        setShowPassedModal(true);
       }
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Failed to run tests. Is the backend running on port 8000?");
@@ -91,125 +103,224 @@ export default function SolvePage() {
 
   async function handleEndSession(e: React.FormEvent) {
     e.preventDefault();
-    if (!session) return;
-    await api.endSession(session.id, { outcome, final_code: code, takeaway });
-    router.push("/history");
+    if (!session || saving) return;
+    setSaving(true);
+    setErrorMsg("");
+    try {
+      await api.endSession(session.id, { outcome, final_code: code, takeaway });
+      window.location.assign("/history");
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Failed to save session.");
+      setSaving(false);
+    }
   }
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-screen flex flex-col bg-[var(--bg)]">
       <Navbar />
-      <main className="flex-1 max-w-[1440px] w-full mx-auto p-4 grid grid-cols-1 lg:grid-cols-12 gap-4">
-        {/* Left: Problem + Editor + Runner */}
-        <div className="lg:col-span-8 flex flex-col gap-3 min-h-[75vh]">
-          <div className="bg-gray-900/70 border border-gray-800 rounded-xl p-4 space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <div>
-                <h1 className="text-lg font-bold text-white">{problem?.name || "Loading..."}</h1>
-                <p className="text-xs text-gray-400">
-                  {problem?.topic} · {problem?.difficulty}
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={handleRun}
-                  disabled={running || !session}
-                  className="px-4 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-gray-950 font-semibold text-xs"
-                >
-                  {running ? "Running..." : "Run Tests"}
-                </button>
-                <button
-                  onClick={() => setShowEndModal(true)}
-                  className="px-3 py-1.5 rounded-lg border border-gray-700 hover:border-gray-500 text-xs text-gray-200"
-                >
-                  Finish Session
-                </button>
-              </div>
-            </div>
-            <p className="text-sm text-gray-300 whitespace-pre-wrap">{problem?.description}</p>
-          </div>
-
-          <div className="flex-1 min-h-[360px] border border-gray-800 rounded-xl overflow-hidden bg-[#1e1e1e]">
-            <MonacoEditor
-              height="100%"
-              defaultLanguage="python"
-              theme="vs-dark"
-              value={code}
-              onChange={(v) => setCode(v ?? "")}
-              options={{ minimap: { enabled: false }, fontSize: 14, scrollBeyondLastLine: false }}
-            />
-          </div>
-
-          <TestResults result={runResult} />
-          {errorMsg && (
-            <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
-              {errorMsg}
-            </div>
-          )}
+      <main id="main-content" className="flex-1 max-w-[1440px] w-full mx-auto px-[clamp(16px,4vw,32px)] py-6 space-y-4">
+        <div className="flex items-center gap-2.5 font-mono-upper text-xs text-[var(--ink-2)]">
+          <span>
+            [S.01<span className="text-[var(--ink-3)]">/02</span>]
+          </span>
+          <span className="w-6 h-px bg-[var(--line)]" />
+          <span>&gt;</span>
+          <span>WORKSPACE // {problem?.name || "LOADING"}</span>
+          <span className="flex-1 h-px bg-[var(--line)]" />
         </div>
 
-        {/* Right: Hint Ladder & Tutor Modes */}
-        <div className="lg:col-span-4 min-h-[75vh]">
-          <HintPanel
-            mode={mode}
-            onModeChange={setMode}
-            hints={hints}
-            currentLevel={currentLevel}
-            loading={hintLoading}
-            pendingConfirm={pendingConfirm}
-            onRequestHint={(q) => handleHint(q, false)}
-            onConfirmFullSolution={() => handleHint("", true)}
-          />
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-2">
+          {/* Left: Problem + Dot-Grid Code Window + Runner */}
+          <div className="lg:col-span-8 flex flex-col gap-2 min-h-[75vh]">
+            <div className="border border-[var(--line)] bg-[var(--bg)] p-5 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="space-y-1">
+                  <div className="flex gap-1.5">
+                    <span className="font-mono-upper text-[11px] px-1.5 py-0.5 bg-[var(--bg-subtle)] text-[var(--ink-2)]">
+                      {problem?.topic || "..."}
+                    </span>
+                    <span className="font-mono-upper text-[11px] px-1.5 py-0.5 bg-[var(--bg-subtle)] text-[var(--ink-2)]">
+                      {problem?.difficulty || "..."}
+                    </span>
+                  </div>
+                  <h1 className="text-2xl font-medium tracking-[-0.04em] text-[var(--ink)]">
+                    {problem?.name || "Loading..."}
+                  </h1>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={handleRun}
+                    disabled={running || !session}
+                    className="csi-btn-primary h-10 px-4 text-xs"
+                  >
+                    <span className="inline-block w-2 h-2 bg-current" />
+                    {running ? "RUNNING..." : "RUN TESTS"}
+                  </button>
+                  <button
+                    onClick={() => setShowEndModal(true)}
+                    className="csi-btn-outline h-10 px-4 text-xs"
+                  >
+                    Finish Session
+                  </button>
+                </div>
+              </div>
+
+              <p className="text-sm text-[var(--ink-2)] whitespace-pre-wrap max-w-[68ch]">
+                {problem?.description}
+              </p>
+            </div>
+
+            <div className="dot-grid border border-[var(--line)] p-3 flex-1 flex flex-col gap-2">
+              <div className="border border-[var(--line-dark)] bg-[var(--panel)] flex-1 flex flex-col min-h-[360px]">
+                <div className="h-11 bg-[#262626] border-b border-[var(--line-dark)] px-3.5 flex items-center justify-between font-mono-csi text-[13px] text-[#C4C4C4]">
+                  <span>▪▪ solve.py</span>
+                  <span className="text-[11px] text-[#8A8A8A] uppercase">PYTHON 3.12 · SANDBOX</span>
+                </div>
+                <div className="flex-1 min-h-[320px]">
+                  <MonacoEditor
+                    height="100%"
+                    defaultLanguage="python"
+                    theme="vs-dark"
+                    value={code}
+                    onChange={(v) => setCode(v ?? "")}
+                    options={{ minimap: { enabled: false }, fontSize: 13.5, scrollBeyondLastLine: false }}
+                  />
+                </div>
+              </div>
+
+              <TestResults result={runResult} />
+
+              {errorMsg && (
+                <div className="border border-[var(--ink)] bg-[var(--bg)] px-3 py-2 font-mono-csi text-xs text-rose-600">
+                  &gt; ERROR: {errorMsg}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Right: Hint Ladder & Tutor Modes */}
+          <div className="lg:col-span-4 min-h-[75vh]">
+            <HintPanel
+              mode={mode}
+              onModeChange={setMode}
+              hints={hints}
+              currentLevel={currentLevel}
+              loading={hintLoading}
+              pendingConfirm={pendingConfirm}
+              onRequestHint={(q) => handleHint(q, false)}
+              onConfirmFullSolution={() => handleHint("", true)}
+            />
+          </div>
         </div>
       </main>
 
       {showEndModal && (
-        <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-[70]">
           <form
             onSubmit={handleEndSession}
-            className="w-full max-w-md bg-gray-900 border border-gray-800 rounded-2xl p-6 space-y-4"
+            className="w-full max-w-md bg-[var(--bg)] border border-[var(--ink)] p-6 space-y-4"
           >
-            <h2 className="text-lg font-bold text-white">Save Session Summary</h2>
-            <div className="space-y-1">
-              <label className="text-xs text-gray-400">Outcome</label>
+            <div className="font-mono-upper text-xs text-[var(--ink-3)]">// SAVE_SESSION</div>
+            <h2 className="text-xl font-medium tracking-[-0.03em] text-[var(--ink)]">
+              Save Session Summary
+            </h2>
+            <div className="space-y-1.5">
+              <label className="font-mono-upper text-[11px] text-[var(--ink-3)]">Outcome</label>
               <select
                 value={outcome}
                 onChange={(e) => setOutcome(e.target.value as typeof outcome)}
-                className="w-full px-3 py-2 rounded-lg bg-gray-950 border border-gray-800 text-sm text-white"
+                className="w-full px-3 py-2 bg-[var(--bg-subtle)] border border-[var(--line)] font-mono-csi text-xs text-[var(--ink)]"
               >
                 <option value="solved_alone">Solved alone</option>
                 <option value="solved_with_hints">Solved with hints</option>
                 <option value="gave_up">Gave up / revisit later</option>
               </select>
             </div>
-            <div className="space-y-1">
-              <label className="text-xs text-gray-400">
-                Takeaway (leave blank to auto-generate)
+            <div className="space-y-1.5">
+              <label className="font-mono-upper text-[11px] text-[var(--ink-3)]">
+                Takeaway (blank = auto-generate)
               </label>
               <textarea
                 rows={3}
                 value={takeaway}
                 onChange={(e) => setTakeaway(e.target.value)}
                 placeholder="What did you learn from this problem?"
-                className="w-full px-3 py-2 rounded-lg bg-gray-950 border border-gray-800 text-sm text-white"
+                className="w-full px-3 py-2 bg-[var(--bg-subtle)] border border-[var(--line)] text-sm text-[var(--ink)]"
               />
             </div>
             <div className="flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setShowEndModal(false)}
-                className="px-4 py-2 rounded-lg text-xs text-gray-400 hover:text-white"
+                className="csi-btn-outline h-10 px-4 text-xs"
               >
                 Cancel
               </button>
-              <button
-                type="submit"
-                className="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-gray-950 font-semibold text-xs"
-              >
-                Save & View History
+              <button type="submit" disabled={saving} className="csi-btn-primary h-10 px-4 text-xs">
+                {saving ? "SAVING..." : "Save & View History"}
               </button>
             </div>
           </form>
+        </div>
+      )}
+
+      {showPassedModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-[70]">
+          <div className="w-full max-w-md bg-[var(--bg)] border border-[var(--ink)] p-6 space-y-5 relative">
+            <span className="absolute top-1.5 left-1.5 w-3 h-3 bg-[var(--ink)] pointer-events-none" />
+            <span className="absolute top-1.5 right-1.5 w-3 h-3 bg-[var(--ink)] pointer-events-none" />
+            <span className="absolute bottom-1.5 left-1.5 w-3 h-3 bg-[var(--ink)] pointer-events-none" />
+            <span className="absolute bottom-1.5 right-1.5 w-3 h-3 bg-[var(--ink)] pointer-events-none" />
+
+            <div className="space-y-1 pt-1">
+              <div className="font-mono-upper text-xs text-[var(--accent)]">
+                // ALL_TESTS_PASSED · SAVED
+              </div>
+              <h2 className="text-2xl font-medium tracking-[-0.04em] text-[var(--ink)]">
+                {problem?.name} solved.
+              </h2>
+              <p className="text-sm text-[var(--ink-2)]">
+                Session saved to your history. Where would you like to go next?
+              </p>
+            </div>
+
+            <div className="flex flex-col gap-2">
+              {nextProblem && (
+                <button
+                  type="button"
+                  onClick={() => window.location.assign(`/solve/${nextProblem.id}`)}
+                  className="csi-btn-primary w-full justify-between"
+                >
+                  <span>Next: {nextProblem.name}</span>
+                  <span>↗</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => window.location.assign("/dashboard")}
+                className="csi-btn-outline w-full justify-between"
+              >
+                <span>Back to Dashboard</span>
+                <span>↗</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => window.location.assign("/history")}
+                className="csi-btn-outline w-full justify-between"
+              >
+                <span>View History</span>
+                <span>↗</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowPassedModal(false)}
+                className="font-mono-upper text-xs py-2 text-[var(--ink-3)] hover:text-[var(--ink)]"
+              >
+                Stay here to review code
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

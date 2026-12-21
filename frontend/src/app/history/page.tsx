@@ -32,89 +32,120 @@ export default function HistoryPage() {
   }, [topicFilter, outcomeFilter]);
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-screen flex flex-col bg-[var(--bg)]">
       <Navbar />
-      <main className="max-w-6xl w-full mx-auto px-4 py-8 space-y-8">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <h1 className="text-2xl font-bold text-white">Session History & Mistakes</h1>
-          <div className="flex gap-2">
-            <input
-              type="text"
-              placeholder="Filter by topic..."
-              value={topicFilter}
-              onChange={(e) => setTopicFilter(e.target.value)}
-              className="px-3 py-1.5 rounded-lg bg-gray-900 border border-gray-800 text-xs text-white"
-            />
-            <select
-              value={outcomeFilter}
-              onChange={(e) => setOutcomeFilter(e.target.value)}
-              className="px-3 py-1.5 rounded-lg bg-gray-900 border border-gray-800 text-xs text-white"
-            >
-              <option value="">All outcomes</option>
-              <option value="solved_alone">Solved alone</option>
-              <option value="solved_with_hints">Solved with hints</option>
-              <option value="gave_up">Gave up</option>
-              <option value="in_progress">In progress</option>
-            </select>
+      <main id="main-content" className="max-w-[1280px] w-full mx-auto px-[clamp(16px,4vw,32px)] py-10 space-y-10">
+        <div className="space-y-4">
+          <div className="flex items-center gap-2.5 font-mono-upper text-xs text-[var(--ink-2)]">
+            <span>
+              [H.01<span className="text-[var(--ink-3)]">/02</span>]
+            </span>
+            <span className="w-6 h-px bg-[var(--line)]" />
+            <span>&gt;</span>
+            <span>SESSION_HISTORY</span>
+            <span className="flex-1 h-px bg-[var(--line)]" />
+          </div>
+
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <h1 className="text-3xl font-medium tracking-[-0.05em] text-[var(--ink)]">
+              History &amp; Mistakes.
+            </h1>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                placeholder="Filter by topic..."
+                value={topicFilter}
+                onChange={(e) => setTopicFilter(e.target.value)}
+                className="px-3 py-2 bg-[var(--bg-subtle)] border border-[var(--line)] font-mono-csi text-xs text-[var(--ink)] focus:border-[var(--ink)] focus:outline-none"
+              />
+              <select
+                value={outcomeFilter}
+                onChange={(e) => setOutcomeFilter(e.target.value)}
+                className="px-3 py-2 bg-[var(--bg-subtle)] border border-[var(--line)] font-mono-csi text-xs text-[var(--ink)]"
+              >
+                <option value="">All outcomes</option>
+                <option value="solved_alone">Solved alone</option>
+                <option value="solved_with_hints">Solved with hints</option>
+                <option value="gave_up">Gave up</option>
+                <option value="in_progress">In progress</option>
+              </select>
+            </div>
           </div>
         </div>
 
-        <section className="space-y-3">
+        <section className="border-t border-[var(--line)] divide-y divide-[var(--line)]">
           {sessions.length === 0 ? (
-            <p className="text-sm text-gray-400">No sessions recorded yet.</p>
+            <p className="py-6 font-mono-csi text-sm text-[var(--ink-3)]">
+              &gt; No sessions recorded yet.
+            </p>
           ) : (
-            sessions.map((s) => (
-              <div
-                key={s.id}
-                className="bg-gray-900/70 border border-gray-800 rounded-xl p-4 space-y-2"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <span className="font-semibold text-white">{s.problem_name}</span>
-                    <span className="ml-2 text-xs text-gray-400">
-                      {s.problem_topic} · Mode: {s.mode} · Hints: {s.hints_used}
+            sessions.map((s, idx) => (
+              <div key={s.id} className="py-4 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-4">
+                    <span className="font-mono-csi text-xs text-[var(--ink-3)]">
+                      // {String(idx + 1).padStart(3, "0")}
                     </span>
+                    <div>
+                      <span className="text-lg font-medium tracking-[-0.03em] text-[var(--ink)]">
+                        {s.problem_name}
+                      </span>
+                      <span className="ml-3 font-mono-upper text-[11px] text-[var(--ink-3)]">
+                        {s.problem_topic} · {s.mode} · {s.hints_used} HINTS
+                      </span>
+                    </div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="text-xs px-2 py-0.5 rounded-full bg-gray-800 text-amber-300">
+                    <span className="font-mono-upper text-[11px] px-2 py-0.5 bg-[var(--bg-subtle)] border border-[var(--line)] text-[var(--ink)]">
                       {s.outcome.replace("_", " ")}
                     </span>
                     <Link
                       href={`/solve/${s.problem_id}`}
-                      className="text-xs px-2.5 py-1 rounded bg-gray-800 hover:bg-gray-700 text-white"
+                      className="font-mono-upper text-[11px] px-2.5 py-1 border border-[var(--ink)] text-[var(--ink)] hover:bg-[var(--ink)] hover:text-[var(--bg)]"
                     >
-                      Retry
+                      Retry ↗
                     </Link>
                     <button
                       onClick={async () => {
                         await api.deleteSession(s.id);
                         loadData();
                       }}
-                      className="text-xs text-rose-400 hover:text-rose-300"
+                      className="font-mono-upper text-[11px] px-2 py-1 text-[var(--ink-3)] hover:text-rose-600"
                     >
                       Delete
                     </button>
                   </div>
                 </div>
-                {s.takeaway && <p className="text-xs text-gray-300">Takeaway: {s.takeaway}</p>}
+                {s.takeaway && (
+                  <p className="pl-12 text-sm text-[var(--ink-2)]">Takeaway: {s.takeaway}</p>
+                )}
               </div>
             ))
           )}
         </section>
 
-        <section className="space-y-3">
-          <h2 className="text-lg font-semibold text-white">Logged Mistakes</h2>
+        <section className="space-y-4">
+          <div className="flex items-center gap-2.5 font-mono-upper text-xs text-[var(--ink-2)]">
+            <span>
+              [H.02<span className="text-[var(--ink-3)]">/02</span>]
+            </span>
+            <span className="w-6 h-px bg-[var(--line)]" />
+            <span>&gt;</span>
+            <span>LOGGED_MISTAKES</span>
+            <span className="flex-1 h-px bg-[var(--line)]" />
+          </div>
+
           {mistakes.length === 0 ? (
-            <p className="text-sm text-gray-400">No mistakes logged yet.</p>
+            <p className="font-mono-csi text-sm text-[var(--ink-3)]">&gt; No mistakes logged yet.</p>
           ) : (
-            <div className="bg-gray-900/60 border border-gray-800 rounded-xl divide-y divide-gray-800">
+            <div className="border border-[var(--line)] divide-y divide-[var(--line)]">
               {mistakes.map((m) => (
-                <div key={m.id} className="px-4 py-3 text-xs space-y-1">
-                  <div className="flex items-center justify-between">
-                    <span className="font-semibold text-rose-300 uppercase">{m.category}</span>
-                    <span className="text-gray-400">{m.topic}</span>
+                <div key={m.id} className="px-4 py-3 text-xs space-y-1 bg-[var(--bg)]">
+                  <div className="flex items-center justify-between font-mono-upper">
+                    <span className="text-[var(--accent)] font-medium">{m.category}</span>
+                    <span className="text-[var(--ink-3)]">{m.topic}</span>
                   </div>
-                  <p className="text-gray-300">{m.detail}</p>
+                  <p className="font-mono-csi text-[var(--ink-2)]">{m.detail}</p>
                 </div>
               ))}
             </div>

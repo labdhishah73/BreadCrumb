@@ -47,6 +47,9 @@ export default function ImportPage() {
       setTitle(res.title);
       setSourceType(res.source_type);
       setDrafts(res.problems);
+      if (res.problems.length === 0) {
+        setError("No DSA problems were detected in that file. Try pasting a problem list or uploading a CSV/Markdown/text PDF.");
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to read file");
     } finally {
@@ -67,34 +70,47 @@ export default function ImportPage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-screen flex flex-col bg-[var(--bg)]">
       <Navbar />
-      <main className="max-w-5xl w-full mx-auto px-4 py-8 space-y-6">
-        <div>
-          <h1 className="text-2xl font-bold text-white">Import a DSA Sheet</h1>
-          <p className="text-sm text-gray-400">
-            Paste a link, CSV/Markdown table, or problem list — or upload a `.txt`, `.md`, or `.pdf` file.
+      <main id="main-content" className="max-w-[1280px] w-full mx-auto px-[clamp(16px,4vw,32px)] py-10 space-y-8">
+        <div className="space-y-2">
+          <div className="flex items-center gap-2.5 font-mono-upper text-xs text-[var(--ink-2)]">
+            <span>
+              [I.01<span className="text-[var(--ink-3)]">/02</span>]
+            </span>
+            <span className="w-6 h-px bg-[var(--line)]" />
+            <span>&gt;</span>
+            <span>SHEET_IMPORTER</span>
+            <span className="flex-1 h-px bg-[var(--line)]" />
+          </div>
+          <h1 className="text-3xl font-medium tracking-[-0.05em] text-[var(--ink)]">
+            Import a DSA Sheet.
+          </h1>
+          <p className="text-sm text-[var(--ink-2)] max-w-[60ch]">
+            Paste a link, CSV/Markdown table, or problem list—or upload a `.pdf`, `.txt`, `.md`, or `.csv` file.
           </p>
         </div>
 
-        <form onSubmit={handlePreviewText} className="bg-gray-900/70 border border-gray-800 rounded-xl p-5 space-y-4">
+        <form onSubmit={handlePreviewText} className="border border-[var(--line)] bg-[var(--bg)] p-6 space-y-4">
           <div className="grid md:grid-cols-2 gap-4">
-            <div className="space-y-1">
-              <label className="text-xs text-gray-400">Sheet Title</label>
+            <div className="space-y-1.5">
+              <label className="font-mono-upper text-[11px] text-[var(--ink-3)]">Sheet Title</label>
               <input
                 type="text"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg bg-gray-950 border border-gray-800 text-sm text-white"
+                className="w-full px-3 py-2 bg-[var(--bg-subtle)] border border-[var(--line)] text-sm text-[var(--ink)] focus:border-[var(--ink)] focus:outline-none"
               />
             </div>
-            <div className="space-y-1">
-              <label className="text-xs text-gray-400">Or upload a file (.pdf, .txt, .md, .csv)</label>
+            <div className="space-y-1.5">
+              <label className="font-mono-upper text-[11px] text-[var(--ink-3)]">
+                Upload File (.pdf, .txt, .md, .csv)
+              </label>
               <input
                 type="file"
                 accept=".pdf,.txt,.md,.csv"
                 onChange={handleFileUpload}
-                className="w-full text-xs text-gray-300 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-gray-800 file:text-gray-200 hover:file:bg-gray-700"
+                className="w-full font-mono-csi text-xs text-[var(--ink-2)] file:mr-3 file:py-2 file:px-3 file:border file:border-[var(--line)] file:bg-[var(--bg-subtle)] file:text-[var(--ink)] file:font-mono-upper file:text-[11px]"
               />
             </div>
           </div>
@@ -104,35 +120,30 @@ export default function ImportPage() {
             value={source}
             onChange={(e) => setSource(e.target.value)}
             placeholder={"Paste a URL or problem list, e.g.:\nTwo Sum | Arrays | Easy | https://leetcode.com/problems/two-sum/\nValid Parentheses | Stack | Easy"}
-            className="w-full px-3 py-2 rounded-lg bg-gray-950 border border-gray-800 text-sm text-white font-mono"
+            className="w-full px-3 py-2.5 bg-[var(--bg-subtle)] border border-[var(--line)] font-mono-csi text-xs text-[var(--ink)] focus:border-[var(--ink)] focus:outline-none"
           />
 
-          {error && <p className="text-xs text-rose-400">{error}</p>}
+          {error && <p className="font-mono-csi text-xs text-rose-600">{error}</p>}
 
-          <button
-            type="submit"
-            disabled={loading || !source.trim()}
-            className="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-gray-950 font-semibold text-sm"
-          >
-            {loading ? "Parsing..." : "Preview Problems"}
+          <button type="submit" disabled={loading || !source.trim()} className="csi-btn-primary">
+            <span className="inline-block w-2 h-2 bg-current" />
+            {loading ? "PARSING..." : "PREVIEW PROBLEMS"}
           </button>
         </form>
 
         {drafts.length > 0 && (
-          <div className="bg-gray-900/70 border border-gray-800 rounded-xl p-5 space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="font-semibold text-white">Preview ({drafts.length} problems)</h2>
-              <button
-                onClick={handleConfirm}
-                disabled={loading}
-                className="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-gray-950 font-semibold text-sm"
-              >
-                Confirm & Save Sheet
+          <div className="border border-[var(--line)] bg-[var(--bg)] p-6 space-y-4">
+            <div className="flex items-center justify-between gap-4">
+              <span className="font-mono-upper text-xs text-[var(--ink)]">
+                // PREVIEW ({drafts.length} PROBLEMS)
+              </span>
+              <button onClick={handleConfirm} disabled={loading} className="csi-btn-primary">
+                Confirm &amp; Save Sheet
               </button>
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="text-gray-400 border-b border-gray-800">
+              <table className="w-full text-left font-mono-csi text-xs border-collapse">
+                <thead className="font-mono-upper text-[11px] text-[var(--ink-3)] border-b border-[var(--line)]">
                   <tr>
                     <th className="py-2 pr-2">Problem</th>
                     <th className="py-2 pr-2">Topic</th>
@@ -140,7 +151,7 @@ export default function ImportPage() {
                     <th className="py-2">Link</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-800/70">
+                <tbody className="divide-y divide-[var(--line)]">
                   {drafts.map((row, idx) => (
                     <tr key={idx}>
                       <td className="py-2 pr-2">
@@ -151,7 +162,7 @@ export default function ImportPage() {
                             copy[idx].name = e.target.value;
                             setDrafts(copy);
                           }}
-                          className="w-full bg-gray-950 border border-gray-800 rounded px-2 py-1 text-white"
+                          className="w-full bg-[var(--bg-subtle)] border border-[var(--line)] px-2 py-1 text-[var(--ink)]"
                         />
                       </td>
                       <td className="py-2 pr-2">
@@ -163,7 +174,7 @@ export default function ImportPage() {
                             copy[idx].topic_guessed = false;
                             setDrafts(copy);
                           }}
-                          className="w-full bg-gray-950 border border-gray-800 rounded px-2 py-1 text-white"
+                          className="w-full bg-[var(--bg-subtle)] border border-[var(--line)] px-2 py-1 text-[var(--ink)]"
                         />
                       </td>
                       <td className="py-2 pr-2">
@@ -174,7 +185,7 @@ export default function ImportPage() {
                             copy[idx].difficulty = e.target.value;
                             setDrafts(copy);
                           }}
-                          className="w-24 bg-gray-950 border border-gray-800 rounded px-2 py-1 text-white"
+                          className="w-24 bg-[var(--bg-subtle)] border border-[var(--line)] px-2 py-1 text-[var(--ink)]"
                         />
                       </td>
                       <td className="py-2">
@@ -185,7 +196,7 @@ export default function ImportPage() {
                             copy[idx].link = e.target.value;
                             setDrafts(copy);
                           }}
-                          className="w-full bg-gray-950 border border-gray-800 rounded px-2 py-1 text-gray-300"
+                          className="w-full bg-[var(--bg-subtle)] border border-[var(--line)] px-2 py-1 text-[var(--ink-2)]"
                         />
                       </td>
                     </tr>

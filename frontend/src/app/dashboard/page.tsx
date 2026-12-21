@@ -31,67 +31,105 @@ export default function DashboardPage() {
   }, [router]);
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-screen flex flex-col bg-[var(--bg)]">
       <Navbar />
-      <main className="max-w-6xl w-full mx-auto px-4 py-8 space-y-8">
+      <main id="main-content" className="max-w-[1280px] w-full mx-auto px-[clamp(16px,4vw,32px)] py-10 space-y-12">
         {loading ? (
-          <p className="text-gray-400 text-sm">Loading your dashboard...</p>
+          <p className="font-mono-csi text-sm text-[var(--ink-3)]">&gt; Loading dashboard...</p>
         ) : (
           <>
-            <section className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-gray-900/70 border border-gray-800 rounded-2xl p-6">
-              <div className="space-y-1">
-                <h1 className="text-2xl font-bold text-white">
-                  Welcome back, {user?.name}
-                </h1>
-                <p className="text-sm text-gray-400">
-                  Goal: {user?.goal} · Level: {user?.level} · Preferred: {user?.preferred_language}
-                </p>
+            {/* Section 01: Suggested Problem + Profile */}
+            <section className="line-grid border border-[var(--line)] p-6 md:p-8 space-y-6">
+              <div className="flex items-center gap-2.5 font-mono-upper text-xs text-[var(--ink-2)]">
+                <span>
+                  [B.01<span className="text-[var(--ink-3)]">/03</span>]
+                </span>
+                <span className="w-6 h-px bg-[var(--line)]" />
+                <span>&gt;</span>
+                <span>NEXT_SUGGESTED_PROBLEM</span>
+                <span className="flex-1 h-px bg-[var(--line)]" />
+                <span className="hidden sm:inline text-[11px] text-[var(--accent)]">
+                  {user?.goal} · {user?.level}
+                </span>
               </div>
-              {suggested && (
-                <Link
-                  href={`/solve/${suggested.id}`}
-                  className="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-gray-950 font-semibold text-sm transition text-center"
-                >
-                  Next Suggested: {suggested.name} →
-                </Link>
-              )}
+
+              <div className="border border-[var(--ink)] bg-[var(--bg)] p-7 relative flex flex-col md:flex-row md:items-center justify-between gap-6">
+                <span className="absolute top-1.5 left-1.5 w-3.5 h-3.5 bg-[var(--ink)] pointer-events-none" />
+                <span className="absolute top-1.5 right-1.5 w-3.5 h-3.5 bg-[var(--ink)] pointer-events-none" />
+                <span className="absolute bottom-1.5 left-1.5 w-3.5 h-3.5 bg-[var(--ink)] pointer-events-none" />
+                <span className="absolute bottom-1.5 right-1.5 w-3.5 h-3.5 bg-[var(--ink)] pointer-events-none" />
+
+                <div className="space-y-2 pt-1">
+                  <div className="font-mono-upper text-xs text-[var(--ink-3)]">
+                    WELCOME BACK, {user?.name} · {user?.preferred_language}
+                  </div>
+                  <h1 className="text-3xl md:text-5xl font-medium tracking-[-0.05em] leading-none text-[var(--ink)]">
+                    {suggested ? `${suggested.name}.` : "All caught up."}
+                  </h1>
+                  {suggested && (
+                    <div className="flex gap-2 pt-1">
+                      <span className="font-mono-upper text-[11px] px-2 py-0.5 bg-[var(--bg-subtle)] text-[var(--ink-2)]">
+                        {suggested.topic}
+                      </span>
+                      <span className="font-mono-upper text-[11px] px-2 py-0.5 bg-[var(--bg-subtle)] text-[var(--ink-2)]">
+                        {suggested.difficulty}
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  {suggested && (
+                    <Link href={`/solve/${suggested.id}`} className="csi-btn-primary">
+                      <span className="inline-block w-2 h-2 bg-current" />
+                      Solve Next
+                    </Link>
+                  )}
+                  <Link href="/import" className="csi-btn-outline">
+                    Import Sheet <span>↗</span>
+                  </Link>
+                </div>
+              </div>
             </section>
 
+            {/* Section 02: Imported Sheets */}
             <section className="space-y-4">
-              <div className="flex items-center justify-between">
-                <h2 className="text-lg font-semibold text-white">Your Imported DSA Sheets</h2>
-                <Link
-                  href="/import"
-                  className="text-xs px-3 py-1.5 rounded-lg border border-amber-500/40 text-amber-300 hover:bg-amber-500/10"
-                >
-                  + Import Sheet
+              <div className="flex items-center gap-2.5 font-mono-upper text-xs text-[var(--ink-2)]">
+                <span>
+                  [B.02<span className="text-[var(--ink-3)]">/03</span>]
+                </span>
+                <span className="w-6 h-px bg-[var(--line)]" />
+                <span>&gt;</span>
+                <span>IMPORTED_DSA_SHEETS</span>
+                <span className="flex-1 h-px bg-[var(--line)]" />
+                <Link href="/import" className="text-[var(--accent)] hover:underline">
+                  + IMPORT ↗
                 </Link>
               </div>
+
               {sheets.length === 0 ? (
-                <div className="border border-dashed border-gray-800 rounded-xl p-6 text-sm text-gray-400">
-                  You haven&apos;t imported a custom DSA sheet yet.{" "}
-                  <Link href="/import" className="text-amber-400 underline">
-                    Import one from a link, text, CSV, or PDF
+                <div className="border border-[var(--line)] bg-[var(--bg-subtle)] p-6 text-sm text-[var(--ink-2)]">
+                  No custom DSA sheets imported yet.{" "}
+                  <Link href="/import" className="font-mono-upper text-xs text-[var(--accent)] underline">
+                    Import from link, CSV, or PDF ↗
                   </Link>
-                  , or practice with the starter problems below.
                 </div>
               ) : (
-                <div className="space-y-4">
+                <div className="space-y-6">
                   {sheets.map((sheet) => (
-                    <div
-                      key={sheet.id}
-                      className="bg-gray-900/60 border border-gray-800 rounded-xl p-4 space-y-3"
-                    >
-                      <div className="flex items-center justify-between">
-                        <h3 className="font-semibold text-white">{sheet.title}</h3>
-                        <span className="text-xs text-gray-400">
+                    <div key={sheet.id} className="space-y-2">
+                      <div className="flex items-center justify-between border-b border-[var(--line)] pb-2">
+                        <h2 className="text-lg font-medium tracking-[-0.03em] text-[var(--ink)]">
+                          {sheet.title}
+                        </h2>
+                        <span className="font-mono-csi text-xs text-[var(--ink-3)]">
                           {sheet.problems.filter((p) => p.status === "solved").length} /{" "}
-                          {sheet.problems.length} solved
+                          {sheet.problems.length} SOLVED
                         </span>
                       </div>
-                      <div className="divide-y divide-gray-800/80">
-                        {sheet.problems.map((p) => (
-                          <ProblemRow key={p.id} problem={p} />
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
+                        {sheet.problems.map((p, idx) => (
+                          <ProblemCard key={p.id} problem={p} index={idx + 1} />
                         ))}
                       </div>
                     </div>
@@ -100,11 +138,21 @@ export default function DashboardPage() {
               )}
             </section>
 
-            <section className="space-y-3">
-              <h2 className="text-lg font-semibold text-white">Starter Practice Problems</h2>
-              <div className="bg-gray-900/60 border border-gray-800 rounded-xl divide-y divide-gray-800/80">
-                {starter.map((p) => (
-                  <ProblemRow key={p.id} problem={p} />
+            {/* Section 03: Starter Practice */}
+            <section className="space-y-4">
+              <div className="flex items-center gap-2.5 font-mono-upper text-xs text-[var(--ink-2)]">
+                <span>
+                  [B.03<span className="text-[var(--ink-3)]">/03</span>]
+                </span>
+                <span className="w-6 h-px bg-[var(--line)]" />
+                <span>&gt;</span>
+                <span>STARTER_PROBLEMS</span>
+                <span className="flex-1 h-px bg-[var(--line)]" />
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
+                {starter.map((p, idx) => (
+                  <ProblemCard key={p.id} problem={p} index={idx + 1} />
                 ))}
               </div>
             </section>
@@ -115,33 +163,38 @@ export default function DashboardPage() {
   );
 }
 
-function ProblemRow({ problem }: { problem: Problem }) {
+function ProblemCard({ problem, index }: { problem: Problem; index: number }) {
+  const padded = String(index).padStart(3, "0");
   return (
-    <div className="flex items-center justify-between px-4 py-3 hover:bg-white/[0.02]">
-      <div className="space-y-0.5">
-        <div className="flex items-center gap-2">
-          <span className="text-sm font-medium text-white">{problem.name}</span>
+    <Link
+      href={`/solve/${problem.id}`}
+      className="group border border-[var(--line)] hover:border-[var(--ink)] bg-[var(--bg)] p-6 relative flex flex-col justify-between gap-4 transition-colors"
+    >
+      <span className="absolute top-4 right-4 font-mono-csi text-xs text-[var(--ink)] group-hover:text-[var(--accent)]">
+        <span className="text-[var(--ink-3)]">//</span> {padded}
+      </span>
+
+      <div className="space-y-2.5 pr-12">
+        <div className="flex flex-wrap gap-1.5">
+          <span className="font-mono-upper text-[11px] px-1.5 py-0.5 bg-[var(--bg-subtle)] text-[var(--ink-2)]">
+            {problem.topic}
+            {problem.topic_guessed ? " *" : ""}
+          </span>
           {problem.status === "solved" && (
-            <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">
-              Solved
+            <span className="font-mono-upper text-[11px] px-1.5 py-0.5 bg-[var(--accent)] text-[var(--on-accent)]">
+              SOLVED
             </span>
           )}
         </div>
-        <div className="text-xs text-gray-400 flex items-center gap-2">
-          <span>
-            {problem.topic}
-            {problem.topic_guessed ? " (guessed)" : ""}
-          </span>
-          <span>·</span>
-          <span>{problem.difficulty}</span>
-        </div>
+        <h3 className="text-xl font-medium tracking-[-0.04em] text-[var(--ink)]">
+          {problem.name}
+        </h3>
       </div>
-      <Link
-        href={`/solve/${problem.id}`}
-        className="px-3.5 py-1.5 rounded-lg bg-gray-800 hover:bg-amber-500 hover:text-gray-950 text-xs font-semibold text-gray-200 transition"
-      >
-        Solve
-      </Link>
-    </div>
+
+      <div className="font-mono-upper text-xs text-[var(--ink-3)] group-hover:text-[var(--accent)] flex items-center justify-between">
+        <span>{problem.difficulty}</span>
+        <span>SOLVE ↗</span>
+      </div>
+    </Link>
   );
 }

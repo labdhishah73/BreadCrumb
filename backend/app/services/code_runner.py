@@ -51,11 +51,21 @@ print(json.dumps({"error": None, "results": results}))
 def run_python_in_sandbox(code: str, test_cases_json: str) -> RunResultOut:
     tests = json.loads(test_cases_json or "[]")
     if not tests:
+        try:
+            compile(code, "<student_code>", "exec")
+        except SyntaxError as exc:
+            return RunResultOut(
+                status="syntax",
+                passed_count=0,
+                total_count=0,
+                error_message=f"SyntaxError on line {exc.lineno}: {exc.msg}",
+                results=[],
+            )
         return RunResultOut(
-            status="passed",
+            status="no_tests",
             passed_count=0,
             total_count=0,
-            error_message="No automated test cases attached to this imported problem yet.",
+            error_message="Syntax OK, but no automated test cases are attached to this problem. Use Review mode for AI feedback.",
             results=[],
         )
 

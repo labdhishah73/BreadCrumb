@@ -101,7 +101,7 @@ class TestCaseResult(BaseModel):
 
 
 class RunResultOut(BaseModel):
-    status: Literal["passed", "syntax", "crash", "too_slow", "wrong_answer"]
+    status: Literal["passed", "syntax", "crash", "too_slow", "wrong_answer", "no_tests"]
     passed_count: int
     total_count: int
     error_message: str = ""

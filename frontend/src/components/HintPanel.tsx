@@ -26,41 +26,41 @@ export function HintPanel({
   const [question, setQuestion] = useState("");
 
   return (
-    <div className="flex flex-col h-full bg-gray-900/70 border border-gray-800 rounded-xl overflow-hidden">
-      <div className="p-3 border-b border-gray-800 space-y-2.5">
+    <div className="flex flex-col h-full bg-[var(--bg)] border border-[var(--line)]">
+      <div className="p-4 border-b border-[var(--line)] space-y-3">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold uppercase tracking-wider text-gray-400">
-            Tutor Mode
+          <span className="font-mono-upper text-[12px] text-[var(--ink-3)]">
+            // TUTOR_MODE
           </span>
-          <span className="text-xs px-2 py-0.5 rounded-full bg-gray-800 text-amber-300">
-            Ladder Level: {currentLevel < 0 ? "Ready" : currentLevel} / 5
+          <span className="font-mono-upper text-[11px] px-2 py-0.5 bg-[var(--bg-subtle)] text-[var(--ink)] border border-[var(--line)]">
+            LADDER: {currentLevel < 0 ? "READY" : `L${currentLevel}`} / 5
           </span>
         </div>
         <ModeSelector mode={mode} onChange={onModeChange} />
       </div>
 
-      <div className="flex-1 overflow-y-auto p-3 space-y-3">
+      <div className="flex-1 overflow-y-auto p-4 space-y-2.5">
         {hints.length === 0 ? (
-          <div className="text-sm text-gray-400 bg-gray-950/60 border border-gray-800/80 rounded-lg p-3">
-            Try writing your approach first. When you get stuck, click{" "}
-            <strong className="text-amber-300">Ask for Hint</strong> to climb the hint ladder one
-            small step at a time.
+          <div className="text-sm text-[var(--ink-2)] bg-[var(--bg-subtle)] border border-[var(--line)] p-3.5">
+            Write your approach first. When stuck, press{" "}
+            <span className="font-mono-upper text-xs text-[var(--accent)]">ASK FOR HINT</span> to
+            climb the hint ladder one small step at a time.
           </div>
         ) : (
           hints.map((h, i) => (
             <div
               key={h.id ?? i}
-              className="rounded-lg border border-gray-800 bg-gray-950/80 p-3 space-y-1.5"
+              className="border border-[var(--line)] bg-[var(--bg-subtle)] p-3.5 space-y-1.5"
             >
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-amber-300">
-                  Level {h.level} · {h.level_name}
+              <div className="flex items-center justify-between font-mono-upper text-[11px]">
+                <span className="text-[var(--accent)] font-medium">
+                  // LEVEL 0{h.level} · {h.level_name}
                 </span>
-                <span className="text-gray-500 uppercase text-[10px]">
-                  {h.mode} {h.guard_passed ? "· Guarded" : "· Safe Template"}
+                <span className="text-[var(--ink-3)]">
+                  {h.mode} · {h.guard_passed ? "GUARDED" : "TEMPLATE"}
                 </span>
               </div>
-              <p className="text-sm text-gray-200 whitespace-pre-wrap leading-relaxed">
+              <p className="text-sm text-[var(--ink)] whitespace-pre-wrap leading-relaxed">
                 {h.content}
               </p>
             </div>
@@ -68,16 +68,16 @@ export function HintPanel({
         )}
 
         {pendingConfirm && (
-          <div className="rounded-lg border border-red-500/40 bg-red-500/10 p-3 space-y-2">
-            <p className="text-xs text-red-200">
-              Show the full Level 5 solution? You will still save this problem for a repeat attempt.
+          <div className="border border-[var(--ink)] bg-[var(--bg-subtle)] p-3.5 space-y-2.5">
+            <p className="text-xs text-[var(--ink)]">
+              Unlock Level 5 (Full Solution)? This problem will be marked for a repeat attempt.
             </p>
             <button
               type="button"
               onClick={onConfirmFullSolution}
-              className="px-3 py-1.5 text-xs font-semibold rounded-md bg-red-500 text-white hover:bg-red-400"
+              className="csi-btn-primary h-9 px-3 text-xs"
             >
-              Yes, show full solution
+              Confirm Full Solution
             </button>
           </div>
         )}
@@ -89,21 +89,18 @@ export function HintPanel({
           onRequestHint(question);
           setQuestion("");
         }}
-        className="p-3 border-t border-gray-800 space-y-2 bg-gray-950/50"
+        className="p-4 border-t border-[var(--line)] space-y-2.5 bg-[var(--bg)]"
       >
         <input
           type="text"
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
-          placeholder="Optional: tell the tutor what you tried..."
-          className="w-full px-3 py-2 text-xs rounded-lg bg-gray-900 border border-gray-800 text-gray-200 placeholder-gray-500 focus:outline-none focus:border-amber-500"
+          placeholder="Optional: what have you tried?"
+          className="w-full px-3 py-2 text-xs font-mono-csi bg-[var(--bg-subtle)] border border-[var(--line)] text-[var(--ink)] placeholder-[var(--ink-3)] focus:border-[var(--ink)] focus:outline-none"
         />
-        <button
-          type="submit"
-          disabled={loading}
-          className="w-full py-2 rounded-lg bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-gray-950 font-semibold text-sm transition"
-        >
-          {loading ? "Thinking..." : "Ask for Hint"}
+        <button type="submit" disabled={loading} className="csi-btn-primary w-full">
+          <span className="inline-block w-2 h-2 bg-current" />
+          {loading ? "THINKING..." : "ASK FOR HINT"}
         </button>
       </form>
     </div>

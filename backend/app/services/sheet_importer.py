@@ -183,3 +183,37 @@ def extract_text_from_upload(filename: str, data: bytes) -> str:
         reader = PdfReader(io.BytesIO(data))
         return "\n".join(page.extract_text() or "" for page in reader.pages)
     return data.decode("utf-8", errors="ignore")
+
+
+def enrich_problem_with_ai(name: str, topic: str, link: str) -> dict[str, str]:
+    """Ask Gemini for a problem description, starter_code, and test_cases_json."""
+    fallback = {
+        "description": f"Imported problem: {name}.\n\nLink: {link or 'N/A'}",
+        "starter_code": "def solve(*args):\n    # Write your solution here\n    pass\n",
+        "test_cases_json": "[]",
+    }
+    prompt = (
+        f"For the DSA problem '{name}' (topic: {topic}), return ONLY valid JSON with keys:\n"
+        f'- "description": concise 2-4 sentence problem statement with 1 example\n'
+        f'- "starter_code": Python function signature named `solve(...)` with `pass`\n'
+        f'- "test_cases": array of 3 objects, each with "args" (array of arguments to pass to solve) and "expected" (return value)\n'
+        f"Ensure the test cases are valid JSON and match the `solve` signature."
+    )
+    raw = generate_text(prompt)
+    if not raw:
+        return fallback
+    match = re.search(r"\{.*\}", raw, re.DOTALL)
+    if not match:
+        return fallback
+    try:
+        data = json.loads(match.group(0))
+        tcs = data.get("test_cases", [])
+        if not isinstance(tcs, list):
+            tcs = []
+        return {
+            "description": str(data.get("description") or fallback["description"]),
+            "starter_code": str(data.get("starter_code") or fallback["starter_code"]),
+            "test_cases_json": json.dumps(tcs),
+        }
+    except Exception:
+        return fallback

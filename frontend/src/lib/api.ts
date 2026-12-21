@@ -53,7 +53,7 @@ export interface TestCaseResult {
 }
 
 export interface RunResult {
-  status: "passed" | "syntax" | "crash" | "too_slow" | "wrong_answer";
+  status: "passed" | "syntax" | "crash" | "too_slow" | "wrong_answer" | "no_tests";
   passed_count: number;
   total_count: number;
   error_message: string;

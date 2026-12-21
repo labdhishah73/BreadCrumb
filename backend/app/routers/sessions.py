@@ -92,7 +92,7 @@ def run_code(
     session.final_code = payload.code
     result = run_python_in_sandbox(payload.code, session.problem.test_cases_json)
 
-    if result.status != "passed":
+    if result.status not in ("passed", "no_tests"):
         detail = result.error_message
         if not detail and result.results:
             failing = next((r for r in result.results if not r.passed), None)

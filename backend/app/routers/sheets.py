@@ -5,7 +5,7 @@ from app.auth import get_current_user
 from app.database import get_db
 from app.models import Problem, Sheet, User
 from app.schemas import ImportedProblemDraft, SheetConfirmRequest, SheetImportTextRequest, SheetOut
-from app.services.sheet_importer import extract_text_from_upload, import_from_text_or_url
+from app.services.sheet_importer import enrich_problem_with_ai, extract_text_from_upload, import_from_text_or_url
 
 router = APIRouter(prefix="/api/sheets", tags=["sheets"])
 
@@ -34,6 +34,11 @@ async def preview_file(
 ):
     data = await file.read()
     text = extract_text_from_upload(file.filename or "sheet.txt", data)
+    if not text.strip():
+        raise HTTPException(
+            status_code=400,
+            detail="Could not extract text from this file (if it is a scanned PDF, export it as .txt/.csv or paste the list).",
+        )
     drafts, _ = import_from_text_or_url(text)
     return {
         "title": (file.filename or "Imported Sheet").rsplit(".", 1)[0],
@@ -53,6 +58,7 @@ def confirm_sheet(
     db.flush()
 
     for idx, item in enumerate(payload.problems):
+        enriched = enrich_problem_with_ai(item.name.strip(), item.topic.strip() or "General", item.link.strip())
         db.add(
             Problem(
                 sheet_id=sheet.id,
@@ -62,8 +68,9 @@ def confirm_sheet(
                 difficulty=item.difficulty.strip() or "Medium",
                 link=item.link.strip(),
                 topic_guessed=item.topic_guessed,
-                description=f"Imported problem: {item.name.strip()}.\n\nLink: {item.link or 'N/A'}",
-                starter_code="def solve(*args):\n    # Write your solution here\n    pass\n",
+                description=enriched["description"],
+                starter_code=enriched["starter_code"],
+                test_cases_json=enriched["test_cases_json"],
             )
         )
     db.commit()
