@@ -32,12 +32,29 @@ SAFE_TEMPLATES = {
 }
 
 
-def compute_next_level(session: StudySession, mode: str, confirm_full_solution: bool, last_failure: str) -> tuple[int, bool]:
+def _has_student_attempt(student_code: str) -> bool:
+    for ln in (student_code or "").splitlines():
+        clean = re.sub(r"#.*", "", ln).strip()
+        if not clean or clean == "pass" or re.match(r"^def\s+solve\s*\(.*\)\s*:$", clean):
+            continue
+        return True
+    return False
+
+
+def compute_next_level(
+    session: StudySession,
+    mode: str,
+    confirm_full_solution: bool,
+    last_failure: str,
+    student_code: str = "",
+) -> tuple[int, bool]:
     """Returns (target_level, requires_confirmation)."""
     if mode == "exam":
         return -1, False
     if mode == "review":
-        return 5, False
+        if not _has_student_attempt(student_code):
+            return 0, False
+        return 3, False
 
     max_level = MODE_SETTINGS.get(mode, MODE_SETTINGS["hint"])["max_level"]
     level = session.current_level + 1
@@ -75,11 +92,11 @@ def _rule_based_guard_fails(hint_text: str, level: int) -> bool:
     return False
 
 
-def check_hint_guard(hint_text: str, level: int, reference_solution: str) -> bool:
+def check_hint_guard(hint_text: str, level: int, reference_solution: str, mode: str = "hint") -> bool:
     """Returns True if hint is safe for the given level, False if too revealing."""
     if _rule_based_guard_fails(hint_text, level):
         return False
-    if level >= 5:
+    if level >= 5 and mode != "review":
         return True
 
     guard_prompt = (
@@ -114,10 +131,19 @@ def generate_guarded_hint(
     if mode == "exam":
         return "Exam mode is active: hints are disabled until you finish and submit.", True
 
+    if mode == "review":
+        if not _has_student_attempt(student_code):
+            return (
+                "Write your solution attempt in the editor first, then ask in Review mode for feedback on correctness, time/space complexity, and edge cases.",
+                True,
+            )
+
     mode_info = MODE_SETTINGS.get(mode, MODE_SETTINGS["hint"])
     system_prompt = (
         "You are Breadcrumb, a patient AI DSA tutor. Never give the full answer unless level == 5. "
-        "Refer to the student's actual code when possible. Be concise and encouraging."
+        "Always read the ENTIRE student code provided and base your hint directly on what they wrote (referencing their variables, loops, or logic). "
+        "In review mode, critique the student's existing code (correctness, complexity, edge cases, style) and NEVER write a full replacement solution. "
+        "Be concise and encouraging."
     )
 
     for attempt in range(3):
@@ -141,7 +167,7 @@ def generate_guarded_hint(
                 fallback = f"Here is the reference solution:\n```python\n{problem.reference_solution}\n```"
             return fallback, True
 
-        if check_hint_guard(candidate, level, problem.reference_solution):
+        if check_hint_guard(candidate, level, problem.reference_solution, mode=mode):
             return candidate, True
 
     return SAFE_TEMPLATES.get(level, SAFE_TEMPLATES[2]), False

@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { HintPanel } from "@/components/HintPanel";
 import { Navbar } from "@/components/Navbar";
 import { TestResults } from "@/components/TestResults";
@@ -18,6 +18,7 @@ export default function SolvePage() {
   const [problem, setProblem] = useState<Problem | null>(null);
   const [session, setSession] = useState<StudySession | null>(null);
   const [code, setCode] = useState("");
+  const codeRef = useRef("");
   const [mode, setMode] = useState<TutorMode>("hint");
   const [hints, setHints] = useState<HintOut[]>([]);
   const [currentLevel, setCurrentLevel] = useState(-1);
@@ -41,7 +42,9 @@ export default function SolvePage() {
     async function init() {
       const p = await api.getProblem(problemId);
       setProblem(p);
-      setCode(p.starter_code || "def solve(*args):\n    pass\n");
+      const initialCode = p.starter_code || "def solve(*args):\n    pass\n";
+      setCode(initialCode);
+      codeRef.current = initialCode;
       const s = await api.startSession(problemId, "hint");
       setSession(s);
     }
@@ -81,7 +84,7 @@ export default function SolvePage() {
     try {
       const lastFailure = runResult && runResult.status !== "passed" ? runResult.status : "";
       const h = await api.requestHint(session.id, {
-        code,
+        code: codeRef.current,
         mode,
         student_message: question,
         confirm_full_solution: confirmFull,
@@ -183,7 +186,11 @@ export default function SolvePage() {
                     defaultLanguage="python"
                     theme="vs-dark"
                     value={code}
-                    onChange={(v) => setCode(v ?? "")}
+                    onChange={(v) => {
+                      const next = v ?? "";
+                      codeRef.current = next;
+                      setCode(next);
+                    }}
                     options={{ minimap: { enabled: false }, fontSize: 13.5, scrollBeyondLastLine: false }}
                   />
                 </div>

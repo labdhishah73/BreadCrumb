@@ -137,6 +137,7 @@ def request_hint(
         mode=active_mode,
         confirm_full_solution=payload.confirm_full_solution,
         last_failure=payload.last_failure,
+        student_code=payload.code or session.final_code,
     )
 
     if requires_confirmation:
