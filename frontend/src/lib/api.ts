@@ -19,10 +19,13 @@ export interface Problem {
   topic: string;
   difficulty: string;
   link: string;
+  source: string;
+  sheet_tag: string;
   topic_guessed: boolean;
   status: string;
   description: string;
   starter_code: string;
+  has_verified_tests: boolean;
 }
 
 export interface Sheet {
@@ -66,6 +69,46 @@ export interface MistakeRecord {
   topic: string;
   detail: string;
   recovery_level: number | null;
+  created_at: string;
+}
+
+export interface PageDetectResult {
+  page_found: boolean;
+  corners: [number, number][];
+  sharpness: number;
+  is_blurry: boolean;
+  tip: string;
+}
+
+export interface PaperBlock {
+  type: "dry_run_table" | "flowchart" | "code" | "notes" | string;
+  confidence?: "high" | "low" | string;
+  unclear?: boolean;
+  text?: string;
+  table_rows?: Record<string, string | number>[];
+  flowchart?: {
+    nodes: { id: string; type: string; label?: string }[];
+    edges: { from: string; to: string; label?: string }[];
+  };
+}
+
+export interface PaperCheck {
+  ok: boolean;
+  kind: string;
+  message?: string;
+  issues?: string[];
+  step?: number;
+  variable?: string;
+}
+
+export interface PaperReading {
+  id: number;
+  session_id: number;
+  version: number;
+  summary_text: string;
+  has_unclear: boolean;
+  blocks: PaperBlock[];
+  checks: PaperCheck[];
   created_at: string;
 }
 
@@ -168,4 +211,27 @@ export const api = {
     apiFetch<StudySession>(`/api/history/${sessionId}/takeaway`, { method: "PATCH", body: JSON.stringify({ takeaway }) }),
   deleteSession: (sessionId: number) =>
     apiFetch<{ deleted: boolean }>(`/api/history/${sessionId}`, { method: "DELETE" }),
+
+  detectPage: (blob: Blob) => {
+    const fd = new FormData();
+    fd.append("file", blob, "frame.jpg");
+    return apiFetch<PageDetectResult>("/api/paper/detect", { method: "POST", body: fd });
+  },
+  analyzePaper: (sessionId: number, blob: Blob, studentCode: string) => {
+    const fd = new FormData();
+    fd.append("file", blob, "page.jpg");
+    fd.append("student_code", studentCode);
+    return apiFetch<PaperReading>(`/api/paper/sessions/${sessionId}/analyze`, {
+      method: "POST",
+      body: fd,
+    });
+  },
+  listPaperReadings: (sessionId: number) =>
+    apiFetch<PaperReading[]>(`/api/paper/sessions/${sessionId}/readings`),
+  deletePaperReading: (readingId: number) =>
+    apiFetch<{ deleted: boolean }>(`/api/paper/readings/${readingId}`, { method: "DELETE" }),
+  checkDryRun: (payload: { student_table: Record<string, string | number>[]; student_code: string; input_args: unknown[] }) =>
+    apiFetch<PaperCheck>("/api/paper/check-dry-run", { method: "POST", body: JSON.stringify(payload) }),
+  checkFlowchart: (payload: { nodes: unknown[]; edges: unknown[] }) =>
+    apiFetch<PaperCheck>("/api/paper/check-flowchart", { method: "POST", body: JSON.stringify(payload) }),
 };

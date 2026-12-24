@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
 from app.database import Base, SessionLocal, engine
-from app.routers import auth, history, problems, sessions, sheets
+from app.routers import auth, history, paper, problems, sessions, sheets
 from app.seed import seed_starter_problems
 
 
@@ -36,6 +36,7 @@ app.include_router(sheets.router)
 app.include_router(problems.router)
 app.include_router(sessions.router)
 app.include_router(history.router)
+app.include_router(paper.router)
 
 
 @app.get("/api/health")

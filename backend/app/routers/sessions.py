@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.auth import get_current_user
 from app.database import get_db
-from app.models import HintRecord, MistakeRecord, Problem, StudySession, User
+from app.models import HintRecord, MistakeRecord, PaperReading, Problem, StudySession, User
 from app.schemas import (
     HintOut,
     HintRequest,
@@ -150,6 +150,20 @@ def request_hint(
             requires_confirmation=True,
         )
 
+    latest_paper = (
+        db.query(PaperReading)
+        .filter(PaperReading.session_id == session.id)
+        .order_by(PaperReading.version.desc())
+        .first()
+    )
+    paper_context = ""
+    if latest_paper:
+        paper_context = (
+            f"Summary: {latest_paper.summary_text}\n"
+            f"Blocks: {latest_paper.blocks_json[:1200]}\n"
+            f"Checks: {latest_paper.checks_json[:600]}"
+        )
+
     hint_text, guard_passed = generate_guarded_hint(
         user=current_user,
         problem=session.problem,
@@ -159,6 +173,7 @@ def request_hint(
         student_code=payload.code or session.final_code,
         student_message=payload.student_message,
         last_failure=payload.last_failure,
+        paper_context=paper_context,
     )
 
     record = HintRecord(

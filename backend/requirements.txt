@@ -10,3 +10,5 @@ google-genai==1.2.0
 httpx==0.28.1
 beautifulsoup4==4.12.3
 pypdf==5.1.0
+opencv-python-headless==4.11.0.86
+numpy>=2.0.0

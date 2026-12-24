@@ -65,10 +65,13 @@ class ProblemOut(BaseModel):
     topic: str
     difficulty: str
     link: str
+    source: str = "Custom"
+    sheet_tag: str = ""
     topic_guessed: bool
     status: str
     description: str
     starter_code: str
+    has_verified_tests: bool = False
 
     model_config = {"from_attributes": True}
 

@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { HintPanel } from "@/components/HintPanel";
 import { Navbar } from "@/components/Navbar";
+import { PaperModePanel } from "@/components/PaperModePanel";
 import { TestResults } from "@/components/TestResults";
 import { api, getToken, HintOut, Problem, RunResult, StudySession, TutorMode } from "@/lib/api";
 
@@ -20,6 +21,7 @@ export default function SolvePage() {
   const [code, setCode] = useState("");
   const codeRef = useRef("");
   const [mode, setMode] = useState<TutorMode>("hint");
+  const [workspaceView, setWorkspaceView] = useState<"code" | "paper">("code");
   const [hints, setHints] = useState<HintOut[]>([]);
   const [currentLevel, setCurrentLevel] = useState(-1);
   const [runResult, setRunResult] = useState<RunResult | null>(null);
@@ -138,13 +140,21 @@ export default function SolvePage() {
             <div className="border border-[var(--line)] bg-[var(--bg)] p-5 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="space-y-1">
-                  <div className="flex gap-1.5">
+                  <div className="flex flex-wrap gap-1.5">
+                    <span className="font-mono-upper text-[11px] px-1.5 py-0.5 border border-[var(--line)] text-[var(--ink)]">
+                      {problem?.source || "Custom"}
+                    </span>
                     <span className="font-mono-upper text-[11px] px-1.5 py-0.5 bg-[var(--bg-subtle)] text-[var(--ink-2)]">
                       {problem?.topic || "..."}
                     </span>
                     <span className="font-mono-upper text-[11px] px-1.5 py-0.5 bg-[var(--bg-subtle)] text-[var(--ink-2)]">
                       {problem?.difficulty || "..."}
                     </span>
+                    {problem?.has_verified_tests && (
+                      <span className="font-mono-upper text-[11px] px-1.5 py-0.5 bg-[var(--accent-soft)] text-[var(--accent)]">
+                        VERIFIED TESTS
+                      </span>
+                    )}
                   </div>
                   <h1 className="text-2xl font-medium tracking-[-0.04em] text-[var(--ink)]">
                     {problem?.name || "Loading..."}
@@ -172,38 +182,80 @@ export default function SolvePage() {
               <p className="text-sm text-[var(--ink-2)] whitespace-pre-wrap max-w-[68ch]">
                 {problem?.description}
               </p>
-            </div>
 
-            <div className="dot-grid border border-[var(--line)] p-3 flex-1 flex flex-col gap-2">
-              <div className="border border-[var(--line-dark)] bg-[var(--panel)] flex-1 flex flex-col min-h-[360px]">
-                <div className="h-11 bg-[#262626] border-b border-[var(--line-dark)] px-3.5 flex items-center justify-between font-mono-csi text-[13px] text-[#C4C4C4]">
-                  <span>▪▪ solve.py</span>
-                  <span className="text-[11px] text-[#8A8A8A] uppercase">PYTHON 3.12 · SANDBOX</span>
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="flex border border-[var(--line)] w-fit">
+                  <button
+                    type="button"
+                    onClick={() => setWorkspaceView("code")}
+                    className={`font-mono-upper text-xs px-4 py-2 transition-colors ${
+                      workspaceView === "code"
+                        ? "bg-[var(--accent)] text-[var(--on-accent)]"
+                        : "bg-[var(--bg)] text-[var(--ink-2)] hover:text-[var(--ink)]"
+                    }`}
+                  >
+                    Code Mode
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setWorkspaceView("paper")}
+                    className={`font-mono-upper text-xs px-4 py-2 border-l border-[var(--line)] transition-colors ${
+                      workspaceView === "paper"
+                        ? "bg-[var(--accent)] text-[var(--on-accent)]"
+                        : "bg-[var(--bg)] text-[var(--ink-2)] hover:text-[var(--ink)]"
+                    }`}
+                  >
+                    Paper Mode
+                  </button>
                 </div>
-                <div className="flex-1 min-h-[320px]">
-                  <MonacoEditor
-                    height="100%"
-                    defaultLanguage="python"
-                    theme="vs-dark"
-                    value={code}
-                    onChange={(v) => {
-                      const next = v ?? "";
-                      codeRef.current = next;
-                      setCode(next);
-                    }}
-                    options={{ minimap: { enabled: false }, fontSize: 13.5, scrollBeyondLastLine: false }}
-                  />
-                </div>
+
+                {problem?.link && (
+                  <a
+                    href={problem.link}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-mono-upper text-xs px-3 py-2 border border-[var(--line)] text-[var(--ink-2)] hover:border-[var(--ink)] hover:text-[var(--ink)]"
+                  >
+                    Open on {problem.source || "Source"} ↗
+                  </a>
+                )}
               </div>
-
-              <TestResults result={runResult} />
-
-              {errorMsg && (
-                <div className="border border-[var(--ink)] bg-[var(--bg)] px-3 py-2 font-mono-csi text-xs text-rose-600">
-                  &gt; ERROR: {errorMsg}
-                </div>
-              )}
             </div>
+
+            {workspaceView === "paper" ? (
+              <PaperModePanel sessionId={session?.id ?? null} studentCode={code} />
+            ) : (
+              <div className="dot-grid border border-[var(--line)] p-3 flex-1 flex flex-col gap-2">
+                <div className="border border-[var(--line-dark)] bg-[var(--panel)] flex-1 flex flex-col min-h-[360px]">
+                  <div className="h-11 bg-[#262626] border-b border-[var(--line-dark)] px-3.5 flex items-center justify-between font-mono-csi text-[13px] text-[#C4C4C4]">
+                    <span>▪▪ solve.py</span>
+                    <span className="text-[11px] text-[#8A8A8A] uppercase">PYTHON 3.12 · SANDBOX</span>
+                  </div>
+                  <div className="flex-1 min-h-[320px]">
+                    <MonacoEditor
+                      height="100%"
+                      defaultLanguage="python"
+                      theme="vs-dark"
+                      value={code}
+                      onChange={(v) => {
+                        const next = v ?? "";
+                        codeRef.current = next;
+                        setCode(next);
+                      }}
+                      options={{ minimap: { enabled: false }, fontSize: 13.5, scrollBeyondLastLine: false }}
+                    />
+                  </div>
+                </div>
+
+                <TestResults result={runResult} />
+
+                {errorMsg && (
+                  <div className="border border-[var(--ink)] bg-[var(--bg)] px-3 py-2 font-mono-csi text-xs text-rose-600">
+                    &gt; ERROR: {errorMsg}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Right: Hint Ladder & Tutor Modes */}

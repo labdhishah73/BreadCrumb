@@ -52,6 +52,8 @@ class Problem(Base):
     topic: Mapped[str] = mapped_column(String(100), default="General")
     difficulty: Mapped[str] = mapped_column(String(40), default="Medium")
     link: Mapped[str] = mapped_column(String(500), default="")
+    source: Mapped[str] = mapped_column(String(60), default="Custom")
+    sheet_tag: Mapped[str] = mapped_column(String(80), default="")
     topic_guessed: Mapped[bool] = mapped_column(Boolean, default=False)
     status: Mapped[str] = mapped_column(String(40), default="unsolved")
 
@@ -88,6 +90,9 @@ class StudySession(Base):
     mistakes: Mapped[list["MistakeRecord"]] = relationship(
         back_populates="session", cascade="all, delete-orphan"
     )
+    paper_readings: Mapped[list["PaperReading"]] = relationship(
+        back_populates="session", cascade="all, delete-orphan", order_by="PaperReading.version"
+    )
 
 
 class HintRecord(Base):
@@ -119,3 +124,20 @@ class MistakeRecord(Base):
 
     user: Mapped["User"] = relationship(back_populates="mistakes")
     session: Mapped["StudySession"] = relationship(back_populates="mistakes")
+
+
+class PaperReading(Base):
+    """Stores ONLY extracted text/structured blocks read from paper (never raw images)."""
+
+    __tablename__ = "paper_readings"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    session_id: Mapped[int] = mapped_column(ForeignKey("study_sessions.id"), nullable=False)
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    blocks_json: Mapped[str] = mapped_column(Text, default="[]")
+    summary_text: Mapped[str] = mapped_column(Text, default="")
+    has_unclear: Mapped[bool] = mapped_column(Boolean, default=False)
+    checks_json: Mapped[str] = mapped_column(Text, default="[]")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    session: Mapped["StudySession"] = relationship(back_populates="paper_readings")

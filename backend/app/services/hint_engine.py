@@ -127,6 +127,7 @@ def generate_guarded_hint(
     student_code: str,
     student_message: str = "",
     last_failure: str = "",
+    paper_context: str = "",
 ) -> tuple[str, bool]:
     if mode == "exam":
         return "Exam mode is active: hints are disabled until you finish and submit.", True
@@ -148,6 +149,7 @@ def generate_guarded_hint(
 
     for attempt in range(3):
         strict_note = " Be EXTRA careful not to leak code or later steps." if attempt > 0 else ""
+        paper_section = f"\nStudent Paper Work (latest reading):\n{paper_context}\n" if paper_context else ""
         prompt = (
             f"Student: {user.name} (Level: {user.level}, Language: {user.preferred_language})\n"
             f"Problem: {problem.name} ({problem.topic}, {problem.difficulty})\n"
@@ -156,7 +158,8 @@ def generate_guarded_hint(
             f"Target Hint Level: {level} — {LEVEL_NAMES.get(level, '')}{strict_note}\n"
             f"Last Run Failure: {last_failure or 'none'}\n"
             f"Student Question/Note: {student_message or 'none'}\n"
-            f"Student Current Code:\n{student_code or '(empty)'}\n\n"
+            f"Student Current Code:\n{student_code or '(empty)'}\n"
+            f"{paper_section}\n"
             f"Write the hint for level {level} only."
         )
         candidate = generate_text(prompt, system_instruction=system_prompt)

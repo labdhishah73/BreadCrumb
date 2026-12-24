@@ -6,12 +6,15 @@ import { useRouter } from "next/navigation";
 import { Navbar } from "@/components/Navbar";
 import { api, getToken, Problem, Sheet, User } from "@/lib/api";
 
+type CatalogFilter = "all" | "verified" | "Blind 75" | "Codeforces Starter";
+
 export default function DashboardPage() {
   const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
   const [suggested, setSuggested] = useState<Problem | null>(null);
   const [sheets, setSheets] = useState<Sheet[]>([]);
   const [starter, setStarter] = useState<Problem[]>([]);
+  const [filter, setFilter] = useState<CatalogFilter>("all");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -29,6 +32,17 @@ export default function DashboardPage() {
       .catch(() => router.replace("/"))
       .finally(() => setLoading(false));
   }, [router]);
+
+  const filteredCatalog = starter.filter((p) => {
+    if (filter === "verified") return p.has_verified_tests;
+    if (filter === "Blind 75") return p.sheet_tag === "Blind 75";
+    if (filter === "Codeforces Starter") return p.sheet_tag === "Codeforces Starter";
+    return true;
+  });
+
+  const verifiedCount = starter.filter((p) => p.has_verified_tests).length;
+  const blind75Count = starter.filter((p) => p.sheet_tag === "Blind 75").length;
+  const cfCount = starter.filter((p) => p.sheet_tag === "Codeforces Starter").length;
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--bg)]">
@@ -67,7 +81,10 @@ export default function DashboardPage() {
                     {suggested ? `${suggested.name}.` : "All caught up."}
                   </h1>
                   {suggested && (
-                    <div className="flex gap-2 pt-1">
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      <span className="font-mono-upper text-[11px] px-2 py-0.5 bg-[var(--bg-subtle)] text-[var(--ink-2)]">
+                        {suggested.source || "Custom"}
+                      </span>
                       <span className="font-mono-upper text-[11px] px-2 py-0.5 bg-[var(--bg-subtle)] text-[var(--ink-2)]">
                         {suggested.topic}
                       </span>
@@ -138,7 +155,7 @@ export default function DashboardPage() {
               )}
             </section>
 
-            {/* Section 03: Starter Practice */}
+            {/* Section 03: Curated Sheets (Blind 75 + Codeforces) */}
             <section className="space-y-4">
               <div className="flex items-center gap-2.5 font-mono-upper text-xs text-[var(--ink-2)]">
                 <span>
@@ -146,12 +163,37 @@ export default function DashboardPage() {
                 </span>
                 <span className="w-6 h-px bg-[var(--line)]" />
                 <span>&gt;</span>
-                <span>STARTER_PROBLEMS</span>
+                <span>CURATED_SHEETS</span>
                 <span className="flex-1 h-px bg-[var(--line)]" />
+                <span className="font-mono-csi text-[11px] text-[var(--ink-3)]">
+                  {filteredCatalog.length} PROBLEMS
+                </span>
+              </div>
+
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  { id: "all" as const, label: `All (${starter.length})` },
+                  { id: "verified" as const, label: `Verified Tests (${verifiedCount})` },
+                  { id: "Blind 75" as const, label: `Blind 75 · LeetCode (${blind75Count})` },
+                  { id: "Codeforces Starter" as const, label: `Codeforces Starter (${cfCount})` },
+                ].map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setFilter(tab.id)}
+                    className={`font-mono-upper text-xs px-3 py-1.5 border transition-colors ${
+                      filter === tab.id
+                        ? "bg-[var(--accent)] border-[var(--accent)] text-[var(--on-accent)]"
+                        : "bg-[var(--bg)] border-[var(--line)] text-[var(--ink-2)] hover:border-[var(--ink)] hover:text-[var(--ink)]"
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
-                {starter.map((p, idx) => (
+                {filteredCatalog.map((p, idx) => (
                   <ProblemCard key={p.id} problem={p} index={idx + 1} />
                 ))}
               </div>
@@ -176,12 +218,20 @@ function ProblemCard({ problem, index }: { problem: Problem; index: number }) {
 
       <div className="space-y-2.5 pr-12">
         <div className="flex flex-wrap gap-1.5">
-          <span className="font-mono-upper text-[11px] px-1.5 py-0.5 bg-[var(--bg-subtle)] text-[var(--ink-2)]">
+          <span className="font-mono-upper text-[10px] px-1.5 py-0.5 border border-[var(--line)] text-[var(--ink)]">
+            {problem.source || "Custom"}
+          </span>
+          <span className="font-mono-upper text-[10px] px-1.5 py-0.5 bg-[var(--bg-subtle)] text-[var(--ink-2)]">
             {problem.topic}
             {problem.topic_guessed ? " *" : ""}
           </span>
+          {problem.has_verified_tests && (
+            <span className="font-mono-upper text-[10px] px-1.5 py-0.5 bg-[var(--accent-soft)] text-[var(--accent)]">
+              VERIFIED
+            </span>
+          )}
           {problem.status === "solved" && (
-            <span className="font-mono-upper text-[11px] px-1.5 py-0.5 bg-[var(--accent)] text-[var(--on-accent)]">
+            <span className="font-mono-upper text-[10px] px-1.5 py-0.5 bg-[var(--accent)] text-[var(--on-accent)]">
               SOLVED
             </span>
           )}
