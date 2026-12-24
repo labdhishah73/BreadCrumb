@@ -6,15 +6,12 @@ import { useRouter } from "next/navigation";
 import { Navbar } from "@/components/Navbar";
 import { api, getToken, Problem, Sheet, User } from "@/lib/api";
 
-type CatalogFilter = "all" | "verified" | "Blind 75" | "Codeforces Starter";
-
 export default function DashboardPage() {
   const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
   const [suggested, setSuggested] = useState<Problem | null>(null);
   const [sheets, setSheets] = useState<Sheet[]>([]);
-  const [starter, setStarter] = useState<Problem[]>([]);
-  const [filter, setFilter] = useState<CatalogFilter>("all");
+  const [stats, setStats] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -22,27 +19,73 @@ export default function DashboardPage() {
       router.replace("/");
       return;
     }
-    Promise.all([api.me(), api.getSuggestedProblem(), api.listSheets(), api.listStarterProblems()])
+    Promise.all([api.me(), api.getSuggestedProblem(), api.listSheets(), api.getCatalogStats()])
       .then(([u, sug, sh, st]) => {
         setUser(u);
         setSuggested(sug);
         setSheets(sh);
-        setStarter(st);
+        setStats(st);
       })
       .catch(() => router.replace("/"))
       .finally(() => setLoading(false));
   }, [router]);
 
-  const filteredCatalog = starter.filter((p) => {
-    if (filter === "verified") return p.has_verified_tests;
-    if (filter === "Blind 75") return p.sheet_tag === "Blind 75";
-    if (filter === "Codeforces Starter") return p.sheet_tag === "Codeforces Starter";
-    return true;
-  });
-
-  const verifiedCount = starter.filter((p) => p.has_verified_tests).length;
-  const blind75Count = starter.filter((p) => p.sheet_tag === "Blind 75").length;
-  const cfCount = starter.filter((p) => p.sheet_tag === "Codeforces Starter").length;
+  const platforms = [
+    {
+      index: "001",
+      name: "LeetCode",
+      tag: "INTERVIEW DSA",
+      desc: "Blind 75 + NeetCode 150+ problem sets for placements and coding interviews.",
+      meta: `${(stats.LeetCode || 150).toLocaleString()} PROBLEMS · ${stats.verified || 20} VERIFIED TESTS`,
+      cta: "OPEN LEETCODE ↗",
+      href: "/library?source=LeetCode",
+    },
+    {
+      index: "002",
+      name: "Codeforces",
+      tag: "COMPETITIVE PROGRAMMING",
+      desc: "Full official Codeforces problemset filterable by rating (800–3500) and tags.",
+      meta: `${(stats.Codeforces || 11628).toLocaleString()} PROBLEMS · OFFICIAL API`,
+      cta: "OPEN CODEFORCES ↗",
+      href: "/library?source=Codeforces",
+    },
+    {
+      index: "003",
+      name: "AtCoder",
+      tag: "CONTEST ARCHIVE",
+      desc: "AtCoder Beginner, Regular, and Grand Contest tasks synced from public metadata.",
+      meta: `${(stats.AtCoder || 3041).toLocaleString()} PROBLEMS · ABC / ARC / AGC`,
+      cta: "OPEN ATCODER ↗",
+      href: "/library?source=AtCoder",
+    },
+    {
+      index: "004",
+      name: "GeeksforGeeks",
+      tag: "PLACEMENT CLASSICS",
+      desc: "Must-do arrays, trees, graphs, DP, and greedy classics for college placements.",
+      meta: `${(stats.GeeksforGeeks || 24).toLocaleString()} CURATED PROBLEMS`,
+      cta: "OPEN GFG ↗",
+      href: "/library?source=GeeksforGeeks",
+    },
+    {
+      index: "005",
+      name: "HackerRank",
+      tag: "INTERVIEW PREP KIT",
+      desc: "Classic warmup, hash maps, stacks, greedy, and DP challenges.",
+      meta: `${(stats.HackerRank || 24).toLocaleString()} CURATED PROBLEMS`,
+      cta: "OPEN HACKERRANK ↗",
+      href: "/library?source=HackerRank",
+    },
+    {
+      index: "006",
+      name: "Import Custom Sheet",
+      tag: "BRING YOUR OWN",
+      desc: "Upload a PDF, CSV, Markdown table, or paste any custom list of DSA problems.",
+      meta: "AUTO-MATCHED TO VERIFIED TESTS",
+      cta: "IMPORT SHEET ↗",
+      href: "/import",
+    },
+  ];
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--bg)]">
@@ -52,7 +95,7 @@ export default function DashboardPage() {
           <p className="font-mono-csi text-sm text-[var(--ink-3)]">&gt; Loading dashboard...</p>
         ) : (
           <>
-            {/* Section 01: Suggested Problem + Profile */}
+            {/* Section 01: Focused Next Problem */}
             <section className="line-grid border border-[var(--line)] p-6 md:p-8 space-y-6">
               <div className="flex items-center gap-2.5 font-mono-upper text-xs text-[var(--ink-2)]">
                 <span>
@@ -60,10 +103,10 @@ export default function DashboardPage() {
                 </span>
                 <span className="w-6 h-px bg-[var(--line)]" />
                 <span>&gt;</span>
-                <span>NEXT_SUGGESTED_PROBLEM</span>
+                <span>CONTINUE_LEARNING</span>
                 <span className="flex-1 h-px bg-[var(--line)]" />
                 <span className="hidden sm:inline text-[11px] text-[var(--accent)]">
-                  {user?.goal} · {user?.level}
+                  {(stats.total || 0).toLocaleString()} TOTAL PROBLEMS
                 </span>
               </div>
 
@@ -78,11 +121,11 @@ export default function DashboardPage() {
                     WELCOME BACK, {user?.name} · {user?.preferred_language}
                   </div>
                   <h1 className="text-3xl md:text-5xl font-medium tracking-[-0.05em] leading-none text-[var(--ink)]">
-                    {suggested ? `${suggested.name}.` : "All caught up."}
+                    {suggested ? `${suggested.name}.` : "Choose a platform below."}
                   </h1>
                   {suggested && (
                     <div className="flex flex-wrap gap-2 pt-1">
-                      <span className="font-mono-upper text-[11px] px-2 py-0.5 bg-[var(--bg-subtle)] text-[var(--ink-2)]">
+                      <span className="font-mono-upper text-[11px] px-2 py-0.5 border border-[var(--line)] text-[var(--ink)]">
                         {suggested.source || "Custom"}
                       </span>
                       <span className="font-mono-upper text-[11px] px-2 py-0.5 bg-[var(--bg-subtle)] text-[var(--ink-2)]">
@@ -95,21 +138,16 @@ export default function DashboardPage() {
                   )}
                 </div>
 
-                <div className="flex flex-wrap gap-2">
-                  {suggested && (
-                    <Link href={`/solve/${suggested.id}`} className="csi-btn-primary">
-                      <span className="inline-block w-2 h-2 bg-current" />
-                      Solve Next
-                    </Link>
-                  )}
-                  <Link href="/import" className="csi-btn-outline">
-                    Import Sheet <span>↗</span>
+                {suggested && (
+                  <Link href={`/solve/${suggested.id}`} className="csi-btn-primary shrink-0">
+                    <span className="inline-block w-2 h-2 bg-current" />
+                    Resume Problem
                   </Link>
-                </div>
+                )}
               </div>
             </section>
 
-            {/* Section 02: Imported Sheets */}
+            {/* Section 02: Platform Hub */}
             <section className="space-y-4">
               <div className="flex items-center gap-2.5 font-mono-upper text-xs text-[var(--ink-2)]">
                 <span>
@@ -117,45 +155,43 @@ export default function DashboardPage() {
                 </span>
                 <span className="w-6 h-px bg-[var(--line)]" />
                 <span>&gt;</span>
-                <span>IMPORTED_DSA_SHEETS</span>
+                <span>CHOOSE_YOUR_PLATFORM</span>
                 <span className="flex-1 h-px bg-[var(--line)]" />
-                <Link href="/import" className="text-[var(--accent)] hover:underline">
-                  + IMPORT ↗
-                </Link>
               </div>
 
-              {sheets.length === 0 ? (
-                <div className="border border-[var(--line)] bg-[var(--bg-subtle)] p-6 text-sm text-[var(--ink-2)]">
-                  No custom DSA sheets imported yet.{" "}
-                  <Link href="/import" className="font-mono-upper text-xs text-[var(--accent)] underline">
-                    Import from link, CSV, or PDF ↗
-                  </Link>
-                </div>
-              ) : (
-                <div className="space-y-6">
-                  {sheets.map((sheet) => (
-                    <div key={sheet.id} className="space-y-2">
-                      <div className="flex items-center justify-between border-b border-[var(--line)] pb-2">
-                        <h2 className="text-lg font-medium tracking-[-0.03em] text-[var(--ink)]">
-                          {sheet.title}
-                        </h2>
-                        <span className="font-mono-csi text-xs text-[var(--ink-3)]">
-                          {sheet.problems.filter((p) => p.status === "solved").length} /{" "}
-                          {sheet.problems.length} SOLVED
-                        </span>
-                      </div>
-                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
-                        {sheet.problems.map((p, idx) => (
-                          <ProblemCard key={p.id} problem={p} index={idx + 1} />
-                        ))}
-                      </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
+                {platforms.map((pf) => (
+                  <Link
+                    key={pf.index}
+                    href={pf.href}
+                    className="group border border-[var(--line)] hover:border-[var(--ink)] bg-[var(--bg)] p-6 relative flex flex-col justify-between gap-5 transition-colors"
+                  >
+                    <span className="absolute top-4 right-4 font-mono-csi text-xs text-[var(--ink)] group-hover:text-[var(--accent)]">
+                      <span className="text-[var(--ink-3)]">//</span> {pf.index}
+                    </span>
+
+                    <div className="space-y-2 pr-12">
+                      <span className="inline-block font-mono-upper text-[10px] px-2 py-0.5 bg-[var(--bg-subtle)] text-[var(--ink-2)]">
+                        {pf.tag}
+                      </span>
+                      <h2 className="text-2xl font-medium tracking-[-0.04em] text-[var(--ink)]">
+                        {pf.name}
+                      </h2>
+                      <p className="text-sm text-[var(--ink-2)]">{pf.desc}</p>
                     </div>
-                  ))}
-                </div>
-              )}
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--line)] pt-3.5 font-mono-upper text-[11px]">
+                      <span className="text-[var(--ink-3)]">{pf.meta}</span>
+                      <span className="text-[var(--ink)] group-hover:text-[var(--accent)] font-medium">
+                        {pf.cta}
+                      </span>
+                    </div>
+                  </Link>
+                ))}
+              </div>
             </section>
 
-            {/* Section 03: Curated Sheets (Blind 75 + Codeforces) */}
+            {/* Section 03: User's Imported Sheets */}
             <section className="space-y-4">
               <div className="flex items-center gap-2.5 font-mono-upper text-xs text-[var(--ink-2)]">
                 <span>
@@ -163,88 +199,52 @@ export default function DashboardPage() {
                 </span>
                 <span className="w-6 h-px bg-[var(--line)]" />
                 <span>&gt;</span>
-                <span>CURATED_SHEETS</span>
+                <span>YOUR_IMPORTED_SHEETS</span>
                 <span className="flex-1 h-px bg-[var(--line)]" />
-                <span className="font-mono-csi text-[11px] text-[var(--ink-3)]">
-                  {filteredCatalog.length} PROBLEMS
-                </span>
+                <Link href="/import" className="text-[var(--accent)] hover:underline">
+                  + IMPORT ↗
+                </Link>
               </div>
 
-              <div className="flex flex-wrap gap-1.5">
-                {[
-                  { id: "all" as const, label: `All (${starter.length})` },
-                  { id: "verified" as const, label: `Verified Tests (${verifiedCount})` },
-                  { id: "Blind 75" as const, label: `Blind 75 · LeetCode (${blind75Count})` },
-                  { id: "Codeforces Starter" as const, label: `Codeforces Starter (${cfCount})` },
-                ].map((tab) => (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setFilter(tab.id)}
-                    className={`font-mono-upper text-xs px-3 py-1.5 border transition-colors ${
-                      filter === tab.id
-                        ? "bg-[var(--accent)] border-[var(--accent)] text-[var(--on-accent)]"
-                        : "bg-[var(--bg)] border-[var(--line)] text-[var(--ink-2)] hover:border-[var(--ink)] hover:text-[var(--ink)]"
-                    }`}
-                  >
-                    {tab.label}
-                  </button>
-                ))}
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
-                {filteredCatalog.map((p, idx) => (
-                  <ProblemCard key={p.id} problem={p} index={idx + 1} />
-                ))}
-              </div>
+              {sheets.length === 0 ? (
+                <div className="border border-[var(--line)] bg-[var(--bg-subtle)] p-5 text-sm text-[var(--ink-2)] flex flex-wrap items-center justify-between gap-3">
+                  <span>No custom sheets imported yet. Pick a platform above or import your own sheet.</span>
+                  <Link href="/import" className="font-mono-upper text-xs text-[var(--accent)] underline">
+                    Import Sheet ↗
+                  </Link>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                  {sheets.map((sheet) => {
+                    const solved = sheet.problems.filter((p) => p.status === "solved").length;
+                    const firstUnsolved = sheet.problems.find((p) => p.status !== "solved") || sheet.problems[0];
+                    return (
+                      <div
+                        key={sheet.id}
+                        className="border border-[var(--line)] bg-[var(--bg)] p-5 flex items-center justify-between gap-4"
+                      >
+                        <div className="space-y-1">
+                          <h3 className="text-lg font-medium tracking-[-0.03em] text-[var(--ink)]">
+                            {sheet.title}
+                          </h3>
+                          <div className="font-mono-csi text-xs text-[var(--ink-3)]">
+                            {solved} / {sheet.problems.length} SOLVED
+                          </div>
+                        </div>
+                        {firstUnsolved && (
+                          <Link href={`/solve/${firstUnsolved.id}`} className="csi-btn-outline h-9 px-3 text-xs">
+                            Continue ↗
+                          </Link>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </section>
           </>
         )}
       </main>
     </div>
-  );
-}
-
-function ProblemCard({ problem, index }: { problem: Problem; index: number }) {
-  const padded = String(index).padStart(3, "0");
-  return (
-    <Link
-      href={`/solve/${problem.id}`}
-      className="group border border-[var(--line)] hover:border-[var(--ink)] bg-[var(--bg)] p-6 relative flex flex-col justify-between gap-4 transition-colors"
-    >
-      <span className="absolute top-4 right-4 font-mono-csi text-xs text-[var(--ink)] group-hover:text-[var(--accent)]">
-        <span className="text-[var(--ink-3)]">//</span> {padded}
-      </span>
-
-      <div className="space-y-2.5 pr-12">
-        <div className="flex flex-wrap gap-1.5">
-          <span className="font-mono-upper text-[10px] px-1.5 py-0.5 border border-[var(--line)] text-[var(--ink)]">
-            {problem.source || "Custom"}
-          </span>
-          <span className="font-mono-upper text-[10px] px-1.5 py-0.5 bg-[var(--bg-subtle)] text-[var(--ink-2)]">
-            {problem.topic}
-            {problem.topic_guessed ? " *" : ""}
-          </span>
-          {problem.has_verified_tests && (
-            <span className="font-mono-upper text-[10px] px-1.5 py-0.5 bg-[var(--accent-soft)] text-[var(--accent)]">
-              VERIFIED
-            </span>
-          )}
-          {problem.status === "solved" && (
-            <span className="font-mono-upper text-[10px] px-1.5 py-0.5 bg-[var(--accent)] text-[var(--on-accent)]">
-              SOLVED
-            </span>
-          )}
-        </div>
-        <h3 className="text-xl font-medium tracking-[-0.04em] text-[var(--ink)]">
-          {problem.name}
-        </h3>
-      </div>
-
-      <div className="font-mono-upper text-xs text-[var(--ink-3)] group-hover:text-[var(--accent)] flex items-center justify-between">
-        <span>{problem.difficulty}</span>
-        <span>SOLVE ↗</span>
-      </div>
-    </Link>
   );
 }

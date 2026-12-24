@@ -60,6 +60,7 @@ export function Navbar() {
 
   const commands = [
     { group: "NAV", title: "Dashboard", hint: "G D", action: () => router.push("/dashboard") },
+    { group: "NAV", title: "Problem Library (11,688+)", hint: "G L", action: () => router.push("/library") },
     { group: "NAV", title: "Import DSA Sheet", hint: "G I", action: () => router.push("/import") },
     { group: "NAV", title: "History & Mistakes", hint: "G H", action: () => router.push("/history") },
     { group: "THEME", title: "Switch to Light", hint: "T 1", action: () => applyTheme("") },
@@ -76,6 +77,9 @@ export function Navbar() {
           <nav className="flex flex-wrap items-start" aria-label="Primary">
             <Link href="/dashboard" className={tabClass(pathname.startsWith("/dashboard"))}>
               <span>{pathname.startsWith("/dashboard") ? "< Breadcrumb />" : "Breadcrumb"}</span>
+            </Link>
+            <Link href="/library" className={tabClass(pathname.startsWith("/library"))}>
+              <span>{pathname.startsWith("/library") ? "< Library >" : "Library"}</span>
             </Link>
             <Link href="/import" className={tabClass(pathname.startsWith("/import"))}>
               <span>{pathname.startsWith("/import") ? "< Import >" : "Import"}</span>

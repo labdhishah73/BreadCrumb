@@ -112,6 +112,29 @@ export interface PaperReading {
   created_at: string;
 }
 
+export interface CatalogItem {
+  key: string;
+  name: string;
+  topic: string;
+  tags: string[];
+  rating: number | null;
+  difficulty: string;
+  source: string;
+  sheet_tag: string;
+  link: string;
+  has_verified_tests: boolean;
+  summary?: string;
+  status?: "solved" | "unsolved";
+}
+
+export interface CatalogResponse {
+  total: number;
+  page: number;
+  page_size: number;
+  items: CatalogItem[];
+  tags: string[];
+}
+
 export interface StudySession {
   id: number;
   problem_id: number;
@@ -168,6 +191,56 @@ export const api = {
   me: () => apiFetch<User>("/api/auth/me"),
 
   listStarterProblems: () => apiFetch<Problem[]>("/api/problems/starter"),
+  getCatalogStats: () => apiFetch<Record<string, number>>("/api/problems/stats"),
+  summarizeProblem: (payload: {
+    key: string;
+    name: string;
+    source: string;
+    topic: string;
+    tags: string[];
+    difficulty: string;
+  }) =>
+    apiFetch<{ summary: string }>("/api/problems/summarize", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  searchCatalog: (params: {
+    q?: string;
+    source?: string;
+    tag?: string;
+    min_rating?: number;
+    max_rating?: number;
+    verified_only?: boolean;
+    status?: string;
+    sort?: string;
+    page?: number;
+    page_size?: number;
+  }) => {
+    const sp = new URLSearchParams();
+    if (params.q) sp.set("q", params.q);
+    if (params.source) sp.set("source", params.source);
+    if (params.tag) sp.set("tag", params.tag);
+    if (params.min_rating !== undefined) sp.set("min_rating", String(params.min_rating));
+    if (params.max_rating !== undefined) sp.set("max_rating", String(params.max_rating));
+    if (params.verified_only) sp.set("verified_only", "true");
+    if (params.status) sp.set("status", params.status);
+    if (params.sort) sp.set("sort", params.sort);
+    sp.set("page", String(params.page || 1));
+    sp.set("page_size", String(params.page_size || 24));
+    return apiFetch<CatalogResponse>(`/api/problems/catalog?${sp.toString()}`);
+  },
+  openCatalogProblem: (item: {
+    name: string;
+    topic: string;
+    difficulty: string;
+    link: string;
+    source: string;
+    sheet_tag: string;
+  }) =>
+    apiFetch<Problem>("/api/problems/open-external", {
+      method: "POST",
+      body: JSON.stringify(item),
+    }),
   getSuggestedProblem: () => apiFetch<Problem | null>("/api/problems/suggested"),
   getProblem: (id: number) => apiFetch<Problem>(`/api/problems/${id}`),
 
